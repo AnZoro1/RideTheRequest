@@ -326,3 +326,8 @@ footer {
     padding-inline: 10px;
   }
 }
+
+.rule-name {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}

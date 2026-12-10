@@ -13,9 +13,15 @@ chrome.action.onClicked.addListener((tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (sender.url !== chrome.runtime.getURL('popup.html') || !Number.isInteger(message.tabId))
+  if (
+    sender.id !== chrome.runtime.id ||
+    sender.url !== chrome.runtime.getURL('popup.html') ||
+    !Number.isSafeInteger(message?.tabId) ||
+    message.tabId < 0 ||
+    !['view', 'create', 'save', 'toggle', 'remove'].includes(message.type)
+  )
     return;
-  enqueue(message.tabId, () => operate(message)).then(
+  enqueue(() => operate(message)).then(
     (value) => reply({ value }),
     (error) => reply({ error: error.message }),
   );
@@ -25,19 +31,15 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 chrome.debugger.onEvent.addListener(async (source, method, event) => {
   if (method !== 'Fetch.requestPaused') return;
   try {
-    await ready;
-    await resumeRequest(source, event);
+    await resumeRequest(source, event, ready);
   } catch (error) {
-    await chrome.debugger
-      .sendCommand(source, 'Fetch.continueRequest', { requestId: event.requestId })
-      .catch(() => {});
-    await enqueue(source.tabId, () => recordError(source.tabId, error));
+    await enqueue(() => recordError(source.tabId, error));
   }
 });
 
-chrome.debugger.onDetach.addListener(({ tabId }) => enqueue(tabId, () => disconnected(tabId)));
+chrome.debugger.onDetach.addListener(({ tabId }) => enqueue(() => disconnected(tabId)));
 chrome.tabs.onRemoved.addListener((tabId) =>
-  enqueue(tabId, async () => {
+  enqueue(async () => {
     sessions.delete(tabId);
     await chrome.storage.session.remove(tabKey(tabId));
   }),

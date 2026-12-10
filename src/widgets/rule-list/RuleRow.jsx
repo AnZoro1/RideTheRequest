@@ -15,6 +15,7 @@ export function RuleRow({ rule: { draft, id, enabled }, busy, onOpen, onToggle }
   return (
     <li className="rule-row" data-enabled={enabled}>
       <button className="rule-link" onClick={onOpen} disabled={busy} title={url.href}>
+        {draft.name?.trim() && <strong className="rule-name">{draft.name.trim()}</strong>}
         <span className="rule-meta">
           <b>{draft.method === 'ANY' ? 'Любой метод' : draft.method}</b>
           <span>{url.host}</span>
@@ -31,7 +32,9 @@ export function RuleRow({ rule: { draft, id, enabled }, busy, onOpen, onToggle }
         role="switch"
         checked={enabled}
         disabled={busy}
-        aria-label={'Включить правило для ' + draft.method + ' ' + url.href}
+        aria-label={
+          'Включить в этой вкладке: ' + (draft.name?.trim() || draft.method + ' ' + url.href)
+        }
         onChange={(event) => onToggle(id, event.target.checked)}
       />
     </li>
