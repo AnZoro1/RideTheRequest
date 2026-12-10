@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { sendAction, tabKey } from '../../shared/browser/session.js';
-import { readRecord } from '../../entities/rule/index.js';
+import { libraryKey } from '../../entities/rule/model/library.js';
+import { forStorage } from '../../entities/rule/model/collection.js';
+import { checkBodies } from '../../entities/rule/model/limits.js';
 
 export function useRules(tabId) {
   const [record, setRecord] = useState(null);
@@ -8,22 +10,26 @@ export function useRules(tabId) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let current = true;
-    let receivedChange = false;
+    let revision = 0;
+    function refresh() {
+      const version = ++revision;
+      sendAction(tabId, { type: 'view' })
+        .then((value) => {
+          if (current && version === revision) setRecord(value);
+        })
+        .catch((e) => {
+          if (current && version === revision) setError(e.message);
+        });
+    }
     function sync(changes, area) {
-      const change = changes[tabKey(tabId)];
-      if (area === 'session' && change) {
-        receivedChange = true;
-        setRecord(readRecord(change.newValue));
-      }
+      if (
+        (area === 'local' && changes[libraryKey]) ||
+        (area === 'session' && changes[tabKey(tabId)])
+      )
+        refresh();
     }
     chrome.storage.onChanged.addListener(sync);
-    sendAction(tabId, { type: 'view' })
-      .then((value) => {
-        if (current && !receivedChange) setRecord(value);
-      })
-      .catch((e) => {
-        if (current) setError(e.message);
-      });
+    refresh();
     return () => {
       current = false;
       chrome.storage.onChanged.removeListener(sync);
@@ -34,6 +40,11 @@ export function useRules(tabId) {
     setBusy(true);
     setError('');
     try {
+      if (action.draft) {
+        const draft = forStorage(action.draft);
+        checkBodies(draft, record?.rules.find((rule) => rule.id === action.id)?.draft);
+        action = { ...action, draft };
+      }
       setRecord(await sendAction(tabId, action));
       return true;
     } catch (e) {

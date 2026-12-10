@@ -6,6 +6,16 @@ export function EndpointFields({ draft, onChange }) {
   return (
     <div className="fields">
       <label>
+        Название правила
+        <input
+          type="text"
+          maxLength={120}
+          placeholder="Например, ошибка при загрузке заказов"
+          value={draft.name ?? ''}
+          onChange={(e) => onChange({ name: e.target.value })}
+        />
+      </label>
+      <label>
         Точный URL запроса
         <input
           autoFocus

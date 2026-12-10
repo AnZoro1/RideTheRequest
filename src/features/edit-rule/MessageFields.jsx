@@ -15,6 +15,18 @@ export function MessageFields({ direction, side, onDirection, onChange }) {
           </button>
         ))}
       </div>
+      {direction === 'request' && (
+        <label>
+          При ошибке подмены запроса
+          <select
+            value={side.onError ?? 'block'}
+            onChange={(e) => onChange({ onError: e.target.value })}
+          >
+            <option value="block">Отменить запрос</option>
+            <option value="continue">Отправить исходный запрос</option>
+          </select>
+        </label>
+      )}
       {direction === 'response' && (
         <label>
           Код ответа <small>Status code</small>
@@ -49,6 +61,7 @@ export function MessageFields({ direction, side, onDirection, onChange }) {
           onChange={(e) => onChange({ replace: e.target.checked })}
         />
       </label>
+      {!side.replace && side.body && <small>При сохранении скрытое тело будет очищено.</small>}
       {side.replace && (
         <label>
           Новое тело <small>UTF-8</small>

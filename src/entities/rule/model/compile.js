@@ -42,6 +42,23 @@ function parseSide(side) {
 }
 
 export function compile(draft) {
+  if (
+    !draft ||
+    typeof draft.url !== 'string' ||
+    typeof (draft.name ?? '') !== 'string' ||
+    (draft.name?.length ?? 0) > 120
+  )
+    throw new Error('Проверьте адрес и название правила (до 120 символов).');
+  for (const side of [draft.request, draft.response]) {
+    if (
+      !side ||
+      typeof side.headers !== 'string' ||
+      typeof side.body !== 'string' ||
+      typeof side.replace !== 'boolean'
+    ) {
+      throw new Error('Некорректные заголовки или тело правила.');
+    }
+  }
   let url;
   try {
     url = new URL(draft.url);
@@ -54,7 +71,10 @@ export function compile(draft) {
   const { method } = draft;
   if (!['ANY', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'].includes(method))
     throw new Error('Неизвестный HTTP-метод.');
-  const request = parseSide(draft.request);
+  const onError = draft.request.onError ?? 'block';
+  if (!['block', 'continue'].includes(onError))
+    throw new Error('Неизвестное действие при ошибке запроса.');
+  const request = { ...parseSide(draft.request), onError };
   const response = parseSide(draft.response);
   const statusText = String(draft.response.statusCode ?? '').trim();
   if (statusText && !/^[2-5][0-9]{2}$/.test(statusText)) {

@@ -6,6 +6,7 @@ import {
   decide,
   matchRule,
   newDraft,
+  patterns,
   readRecord,
 } from '../src/entities/rule/index.js';
 
@@ -65,4 +66,18 @@ describe('Правила вкладки', () => {
     assert.ok(!('responsePhrase' in change.params));
     assert.equal(Buffer.from(change.params.body, 'base64').toString(), 'тест');
   });
+});
+
+it('сопоставляет URL с буквальными ? и * для Fetch и XHR', () => {
+  const action = create('orders', '/api/orders?x=1&tag=a*b');
+  const rules = activeRules(changeRules([], action));
+  const [rule] = rules;
+  const urlPattern = String.raw`https://example.test/api/orders\?x=1&tag=a\*b`;
+  assert.deepEqual(patterns(rule), ['XHR', 'Fetch'].map((resourceType) => ({
+    urlPattern, resourceType, requestStage: 'Response',
+  })));
+  assert.equal(matchRule(rules, { url: rule.url, method: 'GET' }), rule);
+  for (const url of [rule.url.replace('?','Z'), rule.url.replace('*','zz'), rule.url.replace('x=1','x=2')]) {
+    assert.equal(matchRule(rules, { url, method: 'GET' }), undefined);
+  }
 });

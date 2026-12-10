@@ -9,7 +9,7 @@ export function RuleList({ rules, busy, onOpen, onToggle }) {
         <h1>Запросы</h1>
         {rules.length > 0 && (
           <span className="count">
-            Включено {enabled} из {rules.length}
+            В этой вкладке: {enabled} из {rules.length}
           </span>
         )}
       </div>
@@ -27,7 +27,7 @@ export function RuleList({ rules, busy, onOpen, onToggle }) {
         </ul>
       ) : (
         <div className="empty">
-          <strong>Здесь появятся запросы этой вкладки</strong>
+          <strong>Здесь появятся сохранённые запросы</strong>
           <p>Добавьте URL, чтобы изменить статус, заголовки или тело.</p>
         </div>
       )}

@@ -37,7 +37,7 @@ export function RuleEditor({ editor, busy, onChange, onCancel, onSubmit }) {
           </footer>
           {confirmDelete && (
             <div className="confirm">
-              <strong>Удалить этот запрос?</strong>
+              <strong>Удалить правило из общего списка во всех вкладках?</strong>
               <div>
                 <button
                   className="danger"
