@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Local Overrides",
-  "description": "Подмена заголовков и текста Fetch/XHR для нескольких URL во вкладке.",
-  "version": "1.4.2",
+  "description": "Подмена заголовков и текста Fetch/XHR и страниц для нескольких URL во вкладке.",
+  "version": "1.4.3",
   "minimum_chrome_version": "118",
   "permissions": [
     "debugger",

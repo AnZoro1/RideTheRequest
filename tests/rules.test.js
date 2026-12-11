@@ -73,11 +73,31 @@ it('сопоставляет URL с буквальными ? и * для Fetch �
   const rules = activeRules(changeRules([], action));
   const [rule] = rules;
   const urlPattern = String.raw`https://example.test/api/orders\?x=1&tag=a\*b`;
-  assert.deepEqual(patterns(rule), ['XHR', 'Fetch'].map((resourceType) => ({
+  assert.deepEqual(patterns(rule), ['XHR', 'Fetch', 'Document'].map((resourceType) => ({
     urlPattern, resourceType, requestStage: 'Response',
   })));
   assert.equal(matchRule(rules, { url: rule.url, method: 'GET' }), rule);
   for (const url of [rule.url.replace('?','Z'), rule.url.replace('*','zz'), rule.url.replace('x=1','x=2')]) {
     assert.equal(matchRule(rules, { url, method: 'GET' }), undefined);
   }
+});
+
+it('подменяет ответ при открытии URL как документа', () => {
+  const action = create('posts', '/posts', 'GET');
+  Object.assign(action.draft.response, { replace: true, body: '[]', statusCode: '404' });
+  const [rule] = activeRules(changeRules([], action));
+  const change = decide(rule, {
+    requestId: 'posts',
+    resourceType: 'Document',
+    request: { url: rule.url, method: 'GET' },
+    responseStatusCode: 304,
+    responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+  });
+
+  assert.equal(change.method, 'Fetch.fulfillRequest');
+  assert.equal(change.params.responseCode, 404);
+  assert.equal(Buffer.from(change.params.body, 'base64').toString(), '[]');
+  assert.ok(change.params.responseHeaders.some(
+    ({ name, value }) => name === 'Content-Security-Policy' && value.includes('sandbox'),
+  ));
 });
