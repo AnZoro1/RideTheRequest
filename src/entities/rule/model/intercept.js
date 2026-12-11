@@ -58,14 +58,16 @@ function changeResponse(side, event, pass) {
     responseCode >= 200 &&
     responseCode !== 206 &&
     !(responseCode >= 300 && responseCode < 400);
-  if (!side.enabled || (!statusChanged && !useCustomBody && !side.headers.length)) return pass;
+  const useEmptyBody =
+    (statusChanged && mustBeEmpty && request.method !== 'HEAD') ||
+    (side.statusCode !== null && responseCode >= 400 && !useCustomBody);
+  if (!side.enabled || (!statusChanged && !useCustomBody && !useEmptyBody && !side.headers.length))
+    return pass;
 
-  // Replacing a regular response with a bodyless status must discard the original payload.
-  const discardBody = statusChanged && mustBeEmpty && request.method !== 'HEAD';
   const responseHeaders = mergeHeaders(
     event.responseHeaders || [],
     side.headers,
-    useCustomBody || discardBody,
+    useCustomBody || useEmptyBody,
   );
   if (useCustomBody && event.resourceType === 'Document') {
     // Keep locally supplied markup from running with the destination site's privileges.
@@ -74,7 +76,7 @@ function changeResponse(side, event, pass) {
   const responsePhrase = statusChanged ? statusPhrases[responseCode] : event.responseStatusText;
   const params = { requestId, responseCode, responseHeaders };
   if (responsePhrase) params.responsePhrase = responsePhrase;
-  if (useCustomBody || discardBody) {
+  if (useCustomBody || useEmptyBody) {
     params.body = useCustomBody ? base64(side.body) : '';
     return { method: 'Fetch.fulfillRequest', params };
   }

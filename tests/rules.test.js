@@ -101,3 +101,29 @@ it('подменяет ответ при открытии URL как докум�
     ({ name, value }) => name === 'Content-Security-Policy' && value.includes('sandbox'),
   ));
 });
+
+it('возвращает пустое тело для явно заданного статуса ошибки', () => {
+  for (const [originalStatus, status] of [[200, 401], [304, 404], [401, 401], [200, 500]]) {
+    const action = create('comments', '/comments', 'GET');
+    action.draft.response.statusCode = String(status);
+    const [rule] = activeRules(changeRules([], action));
+    const change = decide(rule, {
+      requestId: 'comments',
+      resourceType: 'Document',
+      request: { url: rule.url, method: 'GET' },
+      responseStatusCode: originalStatus,
+      responseHeaders: [
+        { name: 'Content-Length', value: '10' },
+        { name: 'ETag', value: '"original"' },
+        { name: 'Content-Type', value: 'application/json' },
+      ],
+    });
+
+    assert.equal(change.method, 'Fetch.fulfillRequest');
+    assert.equal(change.params.responseCode, status);
+    assert.equal(change.params.body, '');
+    assert.deepEqual(change.params.responseHeaders, [
+      { name: 'Content-Type', value: 'application/json' },
+    ]);
+  }
+});
