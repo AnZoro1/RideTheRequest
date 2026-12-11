@@ -1,3 +1,4 @@
+import { resourceTypes } from './compile.js';
 import { statusPhrases } from './status-phrases.js';
 
 const representationHeaders = new Set([
@@ -66,6 +67,10 @@ function changeResponse(side, event, pass) {
     side.headers,
     useCustomBody || discardBody,
   );
+  if (useCustomBody && event.resourceType === 'Document') {
+    // Keep locally supplied markup from running with the destination site's privileges.
+    responseHeaders.push({ name: 'Content-Security-Policy', value: "sandbox; default-src 'none'" });
+  }
   const responsePhrase = statusChanged ? statusPhrases[responseCode] : event.responseStatusText;
   const params = { requestId, responseCode, responseHeaders };
   if (responsePhrase) params.responsePhrase = responsePhrase;
@@ -83,7 +88,7 @@ export function decide(rule, event) {
     !rule ||
     request.url !== rule.url ||
     (rule.method !== 'ANY' && rule.method !== request.method) ||
-    !['XHR', 'Fetch'].includes(event.resourceType) ||
+    !resourceTypes.includes(event.resourceType) ||
     event.responseErrorReason
   )
     return pass;

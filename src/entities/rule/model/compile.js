@@ -1,3 +1,5 @@
+export const resourceTypes = ['XHR', 'Fetch', 'Document'];
+
 const transportHeaders = new Set([
   'host',
   'connection',
@@ -97,7 +99,7 @@ export function patterns(rule) {
     ['response', 'Response'],
   ]) {
     if (!rule[side].enabled) continue;
-    for (const resourceType of ['XHR', 'Fetch'])
+    for (const resourceType of resourceTypes)
       result.push({ urlPattern, resourceType, requestStage });
   }
   return result;
